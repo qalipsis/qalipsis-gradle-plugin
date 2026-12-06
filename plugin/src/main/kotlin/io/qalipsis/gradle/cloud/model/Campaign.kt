@@ -1,6 +1,5 @@
 package io.qalipsis.gradle.cloud.model
 
-import com.fasterxml.jackson.annotation.JsonFormat
 import java.time.Instant
 
 /**
@@ -10,12 +9,10 @@ import java.time.Instant
  */
 internal data class Campaign(
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = DATE_PATTERN)
     val version: Instant,
 
     val key: String,
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = DATE_PATTERN)
     val creation: Instant,
 
     val name: String,
@@ -24,10 +21,8 @@ internal data class Campaign(
 
     val scheduledMinions: Int?,
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = DATE_PATTERN)
     val softTimeout: Instant? = null,
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = DATE_PATTERN)
     val hardTimeout: Instant? = null,
 
     val start: Instant?,
@@ -45,11 +40,7 @@ internal data class Campaign(
     val scenarios: Collection<CampaignScenario>,
 
     val zones: Set<String> = emptySet()
-) {
-    companion object {
-        const val DATE_PATTERN = "yyyy-MM-dd'T'HH:mm:ss.SSSX"
-    }
-}
+)
 
 
 /**
@@ -84,6 +75,5 @@ internal data class CampaignScenario(
 
     val minionsCount: Int,
 
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSX")
     val version: Instant
 )
