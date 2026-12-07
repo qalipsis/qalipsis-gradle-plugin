@@ -1,7 +1,5 @@
 package io.qalipsis.gradle.cloud.tasks
 
-import com.fasterxml.jackson.module.kotlin.readValue
-import io.qalipsis.gradle.cloud.model.ErrorMessage
 import io.qalipsis.gradle.cloud.model.Scenario
 import io.qalipsis.gradle.cloud.tasks.Helper.authenticate
 import okhttp3.Request
@@ -57,11 +55,7 @@ internal abstract class DeleteScenarioTask @Inject constructor(
                         throw IOException(errorMessage)
                     }
                     else -> {
-                        val bodyString = response.body
-                        val errorMessage =
-                            kotlin.runCatching { Helper.jsonMapper.readValue<ErrorMessage>(bodyString!!.bytes()).message }
-                                .getOrDefault(bodyString.toString())
-                        throw RuntimeException(errorMessage)
+                        throw RuntimeException("The scenario could not be deleted: ${Helper.errorMessage(response)}")
                     }
                 }
             }
