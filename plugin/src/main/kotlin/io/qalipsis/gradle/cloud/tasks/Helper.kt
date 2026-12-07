@@ -1,6 +1,7 @@
 package io.qalipsis.gradle.cloud.tasks
 
 import com.fasterxml.jackson.databind.DeserializationFeature
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.jsonMapper
 import com.fasterxml.jackson.module.kotlin.kotlinModule
@@ -8,6 +9,7 @@ import io.qalipsis.gradle.cloud.QalipsisCloudPlugin
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.gradle.api.Project
 import org.gradle.configurationcache.extensions.capitalized
 import java.util.concurrent.TimeUnit
@@ -70,6 +72,34 @@ internal object Helper {
         }
         val authentication = project.property("qalipsis.cloud.registry.token").toString()
         return this.addHeader("Authorization", "Bearer $authentication")
+    }
+
+    /**
+     * Describes the error returned by QALIPSIS in [response], always with its HTTP status.
+     * The body is read only once: the known error formats are parsed, any other body is returned as is.
+     */
+    fun errorMessage(response: Response): String {
+        val body = response.body?.string().orEmpty()
+        val details = runCatching { describeErrors(jsonMapper.readTree(body)) }.getOrNull()
+            ?: body.takeIf(String::isNotBlank)
+        return listOfNotNull(details, "(HTTP status ${response.code})").joinToString(" ")
+    }
+
+    /**
+     * Extracts the messages of `{"errors": ["..."]}`, `{"errors": [{"property": "...", "message": "..."}]}`
+     * and `{"message": "..."}`.
+     */
+    private fun describeErrors(node: JsonNode): String? = when {
+        node.path("errors").isArray -> node.path("errors").joinToString(separator = ",\n") { error ->
+            when {
+                error.isTextual -> error.asText()
+                error.hasNonNull("property") -> "Property ${error["property"].asText()} ${error.path("message").asText()}"
+                else -> error.path("message").asText()
+            }
+        }.takeIf(String::isNotBlank)
+
+        node.hasNonNull("message") -> node["message"].asText()
+        else -> null
     }
 
     fun camelCaseScenarioName(scenarioName: String): String {

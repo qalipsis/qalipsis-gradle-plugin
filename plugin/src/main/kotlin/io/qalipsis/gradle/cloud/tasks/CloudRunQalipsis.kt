@@ -6,8 +6,6 @@ import com.fasterxml.jackson.module.kotlin.readValue
 import io.qalipsis.gradle.cloud.dsl.CampaignConfigurationSpecification
 import io.qalipsis.gradle.cloud.dsl.CampaignConfigurationSpecificationImpl
 import io.qalipsis.gradle.cloud.model.Campaign
-import io.qalipsis.gradle.cloud.model.ErrorMessage
-import io.qalipsis.gradle.cloud.model.ErrorResponse
 import io.qalipsis.gradle.cloud.tasks.Helper.authenticate
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -75,18 +73,7 @@ abstract class CloudRunQalipsis @Inject constructor() : DefaultTask() {
                     }
 
                     else -> {
-                        val bodyString = response.body
-                        val errorMessage = if (response.code == 400) {
-                            kotlin.runCatching {
-                               Helper.jsonMapper.readValue<ErrorResponse>(bodyString!!.bytes()).errors.joinToString(separator = ",\n") {
-                                    """Property ${it.property} ${it.message}""".trimIndent()
-                                }
-                            }.getOrDefault(bodyString.toString())
-                        } else {
-                            kotlin.runCatching { Helper.jsonMapper.readValue<ErrorMessage>(bodyString!!.bytes()).message }
-                                .getOrDefault(bodyString.toString())
-                        }
-                        throw RuntimeException(errorMessage)
+                        throw RuntimeException("The campaign could not be started: ${Helper.errorMessage(response)}")
                     }
                 }
             } else {

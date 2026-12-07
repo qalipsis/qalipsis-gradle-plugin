@@ -1,7 +1,6 @@
 package io.qalipsis.gradle.cloud.tasks
 
 import com.fasterxml.jackson.module.kotlin.readValue
-import io.qalipsis.gradle.cloud.model.ErrorMessage
 import io.qalipsis.gradle.cloud.model.Scenario
 import io.qalipsis.gradle.cloud.tasks.Helper.authenticate
 import okhttp3.Request
@@ -44,8 +43,7 @@ internal class ScenariosListService {
                         emptyList()
                     }
                     else -> {
-                        val errorMessage = Helper.jsonMapper.readValue<ErrorMessage>(response.body!!.bytes())
-                        throw RuntimeException(errorMessage.message)
+                        throw RuntimeException("The list of existing scenarios cannot be retrieved: ${Helper.errorMessage(response)}")
                     }
                 }
             } else {

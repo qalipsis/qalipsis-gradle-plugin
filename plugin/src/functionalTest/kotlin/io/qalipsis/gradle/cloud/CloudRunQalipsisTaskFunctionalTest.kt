@@ -634,4 +634,81 @@ internal class CloudRunQalipsisTaskFunctionalTest(
         """.trimIndent()
         assertEquals(TaskOutcome.FAILED, result.task(":qalipsisRunCampaign")?.outcome)
     }
+
+    @Test
+    fun `should return the message of the server when the campaign is refused`(@TempDir tempFolder: Path) {
+        // Given
+        val propertiesFile = tempFolder.resolve("gradle.properties")
+        propertiesFile.writeText(
+            """
+                qalipsis.cloud.api.url=http://localhost:${mockPort}/api
+                qalipsis.cloud.registry.list=false
+                qalipsis.cloud.registry.token=wrong-token
+            """.trimIndent()
+        )
+        val buildFile = tempFolder.resolve("build.gradle.kts")
+        buildFile.writeText(
+            """
+                import io.qalipsis.gradle.cloud.tasks.CloudRunQalipsis  
+                
+                plugins {
+                    id("io.qalipsis.cloud")
+                    java
+                }
+                tasks.register<CloudRunQalipsis>("qalipsisRunCampaign") {
+                    campaign("Du") {
+                        speedFactor.set(2.0)
+                        startOffsetMs.set(2000)
+                        campaignTimeout.set("PT1H30M")
+                        hardTimeout.set(false)
+                        scenario("My scenario 1") {
+                            minionsCount = 7
+                            zones {
+                               "CH" to 45
+                               "AS" to 55
+                            }
+                            profile {
+                                more(
+                                    periodMs = 11, 
+                                    minionsCountProLaunchAtStart = 23, 
+                                    multiplier = 2.0, 
+                                    maxMinionsCountProLaunch = 7
+                                )
+                            }
+                        }
+                    }
+                }
+            """.trimIndent()
+        )
+        mockServer.`when`(
+            request()
+                .withPath("/api/campaigns")
+                .withMethod("POST")
+                .withHeader(Header("Authorization", "Bearer wrong-token"))
+        ).respond(
+            response()
+                .withStatusCode(400)
+                .withHeader(Header("Content-Type", "application/json; charset=utf-8"))
+                .withBody(
+                    """
+                        {"errors":["The scenario my-scenario-1 does not exist"]}
+                    """.trimIndent()
+                )
+        )
+
+        // When
+        val runner = GradleRunner.create()
+            .forwardOutput()
+            .withPluginClasspath()
+            .withProjectDir(tempFolder.toFile())
+            .withDebug(true)
+            .withArguments("qalipsisRunCampaign")
+        val result = runner.buildAndFail()
+
+        // Then
+        result.output shouldContain """
+            The campaign could not be started: The scenario my-scenario-1 does not exist (HTTP status 400)
+        """.trimIndent()
+        assertEquals(TaskOutcome.FAILED, result.task(":qalipsisRunCampaign")?.outcome)
+    }
 }
