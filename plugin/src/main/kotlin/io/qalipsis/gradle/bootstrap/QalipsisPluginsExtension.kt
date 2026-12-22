@@ -48,16 +48,6 @@ open class QalipsisPluginsExtension {
     }
 
     /**
-     * Enables the QALIPSIS HTTP Plugin.
-     *
-     * @param version version of the plugin to use, defaults to the version provided by the configured QALIPSIS version.
-     */
-    fun http(version: String? = null) {
-        requiredPluginsDependency += "io.qalipsis.plugin:qalipsis-plugin-http" + version?.let { ":$it" }.orEmpty()
-        requiredPlugins += "http"
-    }
-
-    /**
      * Enables the QALIPSIS Influx DB Plugin.
      *
      * @param version version of the plugin to use, defaults to the version provided by the configured QALIPSIS version.
@@ -130,17 +120,6 @@ open class QalipsisPluginsExtension {
 
 
     /**
-     * Enables the QALIPSIS R2DBC Jasync Plugin.
-     *
-     * @param version version of the plugin to use, defaults to the version provided by the configured QALIPSIS version.
-     */
-    fun r2dbcJasync(version: String? = null) {
-        requiredPluginsDependency += "io.qalipsis.plugin:qalipsis-plugin-r2dbc-jasync" + version?.let { ":$it" }
-            .orEmpty()
-        requiredPlugins += "r2dbc-jasync"
-    }
-
-    /**
      * Enables the QALIPSIS RabbitMQ Plugin.
      *
      * @param version version of the plugin to use, defaults to the version provided by the configured QALIPSIS version.
@@ -200,7 +179,6 @@ open class QalipsisPluginsExtension {
         apacheKafka()
         elasticsearch()
         graphite()
-        http()
         influxDb()
         jackson()
         jms()
@@ -208,7 +186,6 @@ open class QalipsisPluginsExtension {
         mail()
         mongoDb()
         netty()
-        r2dbcJasync()
         rabbitMq()
         redisLettuce()
         slack()
