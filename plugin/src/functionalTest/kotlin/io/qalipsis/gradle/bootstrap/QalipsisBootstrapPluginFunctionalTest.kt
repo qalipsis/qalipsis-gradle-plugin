@@ -300,7 +300,6 @@ kapt:
                 "apacheKafka,qalipsis-plugin-kafka",
                 "elasticsearch,qalipsis-plugin-elasticsearch",
                 "graphite,qalipsis-plugin-graphite",
-                "http,qalipsis-plugin-http",
                 "influxDb,qalipsis-plugin-influxdb",
                 "jackson,qalipsis-plugin-jackson",
                 "jms,qalipsis-plugin-jms",
@@ -308,7 +307,6 @@ kapt:
                 "mail,qalipsis-plugin-mail",
                 "mongoDb,qalipsis-plugin-mongodb",
                 "netty,qalipsis-plugin-netty",
-                "r2dbcJasync,qalipsis-plugin-r2dbc-jasync",
                 "rabbitMq,qalipsis-plugin-rabbitmq",
                 "redisLettuce,qalipsis-plugin-redis-lettuce",
                 "slack,qalipsis-plugin-slack",
@@ -371,7 +369,6 @@ kapt:
                 "apacheKafka,qalipsis-plugin-kafka",
                 "elasticsearch,qalipsis-plugin-elasticsearch",
                 "graphite,qalipsis-plugin-graphite",
-                "http,qalipsis-plugin-http",
                 "influxDb,qalipsis-plugin-influxdb",
                 "jackson,qalipsis-plugin-jackson",
                 "jms,qalipsis-plugin-jms",
@@ -379,7 +376,6 @@ kapt:
                 "mail,qalipsis-plugin-mail",
                 "mongoDb,qalipsis-plugin-mongodb",
                 "netty,qalipsis-plugin-netty",
-                "r2dbcJasync,qalipsis-plugin-r2dbc-jasync",
                 "rabbitMq,qalipsis-plugin-rabbitmq",
                 "redisLettuce,qalipsis-plugin-redis-lettuce",
                 "slack,qalipsis-plugin-slack",
@@ -451,7 +447,6 @@ qalipsis {
         apacheKafka()
         elasticsearch()
         graphite()
-        http()
         influxDb()
         jackson()
         jms()
@@ -459,7 +454,6 @@ qalipsis {
         mail()
         mongoDb()
         netty()
-        r2dbcJasync()
         rabbitMq()
         redisLettuce()
         slack()
@@ -497,7 +491,6 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-kafka:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-elasticsearch:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-graphite:<unspecified>:<unspecified>
- - io.qalipsis.plugin:qalipsis-plugin-http:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-influxdb:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-jackson:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-jms:<unspecified>:<unspecified>
@@ -505,7 +498,6 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-mail:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-mongodb:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-netty:<unspecified>:<unspecified>
- - io.qalipsis.plugin:qalipsis-plugin-r2dbc-jasync:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-rabbitmq:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-redis-lettuce:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-slack:<unspecified>:<unspecified>
@@ -562,7 +554,6 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-kafka:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-elasticsearch:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-graphite:<unspecified>:<unspecified>
- - io.qalipsis.plugin:qalipsis-plugin-http:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-influxdb:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-jackson:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-jms:<unspecified>:<unspecified>
@@ -570,7 +561,6 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-mail:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-mongodb:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-netty:<unspecified>:<unspecified>
- - io.qalipsis.plugin:qalipsis-plugin-r2dbc-jasync:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-rabbitmq:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-redis-lettuce:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-slack:<unspecified>:<unspecified>

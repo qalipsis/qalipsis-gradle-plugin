@@ -13,7 +13,7 @@ The cloud plugin allows for the upload, management and execution of scenarios in
 
 ```kotlin
 plugins {
-    id("io.qalipsis.bootstrap") version "0.1.7"
+    id("io.qalipsis.bootstrap") version "0.1.8"
 }
 ```
 
@@ -21,7 +21,7 @@ plugins {
 
 ```groovy
 plugins {
-    id 'io.qalipsis.bootstrap' version '0.1.7'
+    id 'io.qalipsis.bootstrap' version '0.1.8'
 }
 ```
 
@@ -111,7 +111,6 @@ Available plugins:
 - `apacheKafka`
 - `elasticsearch`
 - `graphite`
-- `http`
 - `influxDb`
 - `jackson`
 - `jms`
@@ -119,7 +118,6 @@ Available plugins:
 - `mail`
 - `mongoDb`
 - `netty`
-- `r2dbcJasync`
 - `rabbitMq`
 - `redisLettuce`
 - `slack`
@@ -130,7 +128,7 @@ Available plugins:
 ## Applying the cloud plugin
 ```kotlin
 plugins {
-    id("io.qalipsis.cloud") version "0.1.7"
+    id("io.qalipsis.cloud") version "0.1.8"
 }
 ```
 
@@ -138,7 +136,7 @@ plugins {
 
 ```groovy
 plugins {
-    id 'io.qalipsis.cloud' version '0.1.7'
+    id 'io.qalipsis.cloud' version '0.1.8'
 }
 ```
 ## Configuring the cloud plugin
