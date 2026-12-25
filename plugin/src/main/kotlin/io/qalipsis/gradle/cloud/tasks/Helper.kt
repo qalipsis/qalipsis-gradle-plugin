@@ -12,6 +12,7 @@ import okhttp3.Request
 import okhttp3.Response
 import org.gradle.api.Project
 import org.gradle.configurationcache.extensions.capitalized
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -73,6 +74,44 @@ internal object Helper {
         val authentication = project.property("qalipsis.cloud.registry.token").toString()
         return this.addHeader("Authorization", "Bearer $authentication")
     }
+
+    /**
+     * Describes the refusals of QALIPSIS that the user can act on: authentication, plan of the tenant and rate limit.
+     * Returns null for any other status. The body of [response] is consumed.
+     *
+     * @param permission the permission required by the operation, `read` or `write`
+     */
+    fun describeRefusal(response: Response, permission: String): IOException? = when (response.code) {
+        HTTP_UNAUTHORIZED -> IOException(authenticationIssue(permission))
+        // A 403 with an explicit message comes from a refusal of the plan of the tenant, other ones from the security.
+        HTTP_FORBIDDEN -> IOException(
+            serverMessage(response)?.takeUnless { it.equals(FORBIDDEN_DEFAULT_MESSAGE, ignoreCase = true) }
+                ?: authenticationIssue(permission)
+        )
+        HTTP_TOO_MANY_REQUESTS -> IOException(
+            listOfNotNull(
+                serverMessage(response) ?: "Too many requests were sent to QALIPSIS.",
+                response.header("Retry-After")?.let { "(you can retry in $it seconds)" }
+            ).joinToString(" ")
+        )
+        else -> null
+    }
+
+    private fun authenticationIssue(permission: String) =
+        "There was an authentication issue, please check the API token you configured as Gradle property " +
+                "`qalipsis.cloud.registry.token`. Is it still valid and has the permission to $permission scenarios?"
+
+    private fun serverMessage(response: Response): String? = response.body?.string()
+        ?.let { body -> runCatching { jsonMapper.readTree(body).path("message").asText() }.getOrNull() }
+        ?.takeIf(String::isNotBlank)
+
+    private const val HTTP_UNAUTHORIZED = 401
+
+    private const val HTTP_FORBIDDEN = 403
+
+    private const val HTTP_TOO_MANY_REQUESTS = 429
+
+    private const val FORBIDDEN_DEFAULT_MESSAGE = "Forbidden"
 
     /**
      * Describes the error returned by QALIPSIS in [response], always with its HTTP status.

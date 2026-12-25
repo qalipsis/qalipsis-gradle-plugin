@@ -61,12 +61,7 @@ class SSEListener(
         logger.error("An error occurred while sending the scenario(s) to the cloud server")
         response?.let {
             val exception = when (response.code) {
-                in setOf(401, 403) -> {
-                    val errorMessage = """
-                                    | There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write scenarios?
-                                """.trimMargin()
-                    IOException(errorMessage)
-                }
+                in setOf(401, 403, 429) -> Helper.describeRefusal(response, "write")!!
 
                 in setOf(502, 504) -> {
                     IOException(

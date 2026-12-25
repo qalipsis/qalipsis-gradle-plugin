@@ -214,10 +214,10 @@ internal class PublishScenarioTaskFunctionalTest {
         fun failureTypeAndMessage(): Stream<Arguments> {
             return Stream.of(
                 Arguments.of("401-unauthorized" to """
-                    java.io.IOException:  There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write scenarios?
+                    java.io.IOException: There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write scenarios?
                 """.trimIndent()),
                 Arguments.of("403-forbidden" to """
-                    java.io.IOException:  There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write scenarios?
+                    java.io.IOException: There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write scenarios?
                 """.trimIndent()),
                 Arguments.of("502-badGateway" to """
                     java.io.IOException: The QALIPSIS server is currently not available, please try again in a moment.

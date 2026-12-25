@@ -40,12 +40,7 @@ internal abstract class DeleteScenarioTask @Inject constructor(
         Helper.httpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 when (response.code) {
-                    in setOf(401, 403) -> {
-                        val errorMessage = """
-                                    | There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write scenarios?
-                                """.trimMargin()
-                        throw IOException(errorMessage)
-                    }
+                    in setOf(401, 403, 429) -> throw Helper.describeRefusal(response, "write")!!
                     in setOf(502, 504) -> {
                         val errorMessage = """
                                     | The QALIPSIS server is currently not available, and the scenario could not be deleted.
