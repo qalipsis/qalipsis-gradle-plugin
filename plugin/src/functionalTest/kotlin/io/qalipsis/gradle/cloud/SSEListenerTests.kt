@@ -183,7 +183,7 @@ internal class SSEListenerTests {
         // then
         assertThat(
             operationResult.get().exceptionOrNull()?.message
-        ).isEqualTo(" There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write scenarios?")
+        ).isEqualTo("There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write scenarios?")
         verify { logger.error(ERROR_ON_SCENARIO_END) }
         assertTrue { operationResult.isDone }
         assertTrue { operationResult.get().isFailure }
@@ -207,7 +207,7 @@ internal class SSEListenerTests {
         // then
         assertThat(
             operationResult.get().exceptionOrNull()?.message
-        ).isEqualTo(" There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write scenarios?")
+        ).isEqualTo("There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write scenarios?")
         verify { logger.error(ERROR_ON_SCENARIO_END) }
         assertTrue { operationResult.isDone }
         assertTrue { operationResult.get().isFailure }
