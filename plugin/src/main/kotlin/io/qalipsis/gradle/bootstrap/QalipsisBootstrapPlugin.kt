@@ -1,7 +1,11 @@
 package io.qalipsis.gradle.bootstrap
 
 import io.qalipsis.gradle.bootstrap.QalipsisBootstrapExtension.DeploymentMode
+import io.qalipsis.gradle.bootstrap.tasks.GenerateQalipsisScenarioSchema
+import io.qalipsis.gradle.bootstrap.tasks.QALIPSIS_MAIN_CLASS
 import io.qalipsis.gradle.bootstrap.tasks.RunQalipsis
+import io.qalipsis.gradle.bootstrap.tasks.ValidateQalipsisScenarios
+import java.io.File
 import java.net.URI
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
@@ -9,6 +13,8 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.repositories.MavenArtifactRepository
 import org.gradle.api.plugins.ApplicationPlugin
 import org.gradle.api.plugins.JavaApplication
+import org.gradle.api.plugins.JavaPluginExtension
+import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.application.CreateStartScripts
 import org.gradle.api.tasks.bundling.Zip
 import org.gradle.jvm.toolchain.JavaLanguageVersion
@@ -26,17 +32,24 @@ internal class QalipsisBootstrapPlugin : Plugin<Project> {
         val extension = project.extensions.create("qalipsis", QalipsisBootstrapExtension::class.java)
         project.tasks.create("qalipsisRunAllScenarios", RunQalipsis::class.java)
 
-        project.pluginManager.apply(KotlinPluginWrapper::class.java)
-        project.pluginManager.apply(Kapt3GradleSubplugin::class.java)
+        // A project with only declarative scenarios needs neither the Kotlin compiler nor KAPT.
+        if (hasKotlinSources(project)) {
+            project.pluginManager.apply(KotlinPluginWrapper::class.java)
+            project.pluginManager.apply(Kapt3GradleSubplugin::class.java)
+        }
         project.pluginManager.apply(ApplicationPlugin::class.java)
 
-        configureKotlin(project)
+        configureJava(project)
+        project.pluginManager.withPlugin(KOTLIN_JVM_PLUGIN_ID) { configureKotlin(project) }
         configureApplication(project)
         configureDistribution(project)
+        configureScenarioTools(project, extension)
 
         project.dependencies.apply {
             add("implementation", "io.qalipsis:qalipsis-api-processors")
-            add("kapt", "io.qalipsis:qalipsis-api-processors")
+            project.pluginManager.withPlugin(KOTLIN_KAPT_PLUGIN_ID) {
+                add("kapt", "io.qalipsis:qalipsis-api-processors")
+            }
 
             add("implementation", "io.qalipsis:qalipsis-runtime")
             project.afterEvaluate {
@@ -102,7 +115,9 @@ internal class QalipsisBootstrapPlugin : Plugin<Project> {
 
         project.dependencies.apply {
             add("implementation", platform("io.qalipsis:qalipsis-platform:${qalipsisVersion}"))
-            add("kapt", platform("io.qalipsis:qalipsis-platform:${qalipsisVersion}"))
+            if (project.pluginManager.hasPlugin(KOTLIN_KAPT_PLUGIN_ID)) {
+                add("kapt", platform("io.qalipsis:qalipsis-platform:${qalipsisVersion}"))
+            }
 
             if (extension.plugins.isPresent) {
                 extension.plugins.get().requiredPluginsDependency.forEach { pluginDependency ->
@@ -114,7 +129,7 @@ internal class QalipsisBootstrapPlugin : Plugin<Project> {
 
     private fun configureApplication(project: Project) {
         project.extensions.configure<JavaApplication>("application") {
-            it.mainClass.set("io.qalipsis.runtime.Qalipsis")
+            it.mainClass.set(QALIPSIS_MAIN_CLASS)
         }
     }
 
@@ -173,19 +188,53 @@ internal class QalipsisBootstrapPlugin : Plugin<Project> {
         }
     }
 
+    /**
+     * Returns `true` when the project contains Kotlin source files, in any source set.
+     */
+    private fun hasKotlinSources(project: Project): Boolean =
+        project.file("src").listFiles().orEmpty().any { sourceSet ->
+            File(sourceSet, "kotlin").walkTopDown().any { it.isFile && it.extension == "kt" }
+        }
+
+    /**
+     * Registers the tasks to verify the scenarios of the project and to generate the JSON Schema of the declarative
+     * ones. The scenarios are verified with the other checks of the project.
+     */
+    private fun configureScenarioTools(project: Project, extension: QalipsisBootstrapExtension) {
+        val mainSourceSet = project.extensions.getByType(SourceSetContainer::class.java).getByName("main")
+        val validation = project.tasks.register("qalipsisValidateScenarios", ValidateQalipsisScenarios::class.java) {
+            it.classpath = mainSourceSet.runtimeClasspath
+        }
+        // The schema only depends on the plugins, so the scenarios do not have to compile.
+        project.tasks.register("qalipsisScenarioSchema", GenerateQalipsisScenarioSchema::class.java) {
+            it.classpath = project.configurations.getByName(mainSourceSet.runtimeClasspathConfigurationName)
+        }
+        project.afterEvaluate {
+            // The scenarios can only be verified when QALIPSIS has both a head and a factory.
+            if (extension.deployment.get() == DeploymentMode.STANDALONE) {
+                project.tasks.named("check") { it.dependsOn(validation) }
+            }
+        }
+    }
+
+    private fun configureJava(project: Project) {
+        project.extensions.configure(JavaPluginExtension::class.java) {
+            it.toolchain.languageVersion.set(JavaLanguageVersion.of(JAVA_VERSION.majorVersion))
+        }
+    }
+
     private fun configureKotlin(project: Project) {
         project.extensions.configure(KotlinJvmExtension::class.java) {
-            it.jvmToolchain { toolchain ->
-                toolchain.languageVersion.set(JavaLanguageVersion.of(JAVA_VERSION.majorVersion))
-            }
             it.compilerOptions {
                 freeCompilerArgs.add("-Xemit-jvm-type-annotations")
                 javaParameters.set(true)
             }
         }
-        project.extensions.configure(KaptExtensionConfig::class.java) {
-            it.correctErrorTypes = true
-            it.mapDiagnosticLocations = true
+        project.pluginManager.withPlugin(KOTLIN_KAPT_PLUGIN_ID) {
+            project.extensions.configure(KaptExtensionConfig::class.java) {
+                it.correctErrorTypes = true
+                it.mapDiagnosticLocations = true
+            }
         }
     }
 
@@ -194,7 +243,11 @@ internal class QalipsisBootstrapPlugin : Plugin<Project> {
         /**
          * Default version of Java as source and target.
          */
-        val JAVA_VERSION = JavaVersion.VERSION_11
+        val JAVA_VERSION = JavaVersion.VERSION_21
+
+        const val KOTLIN_JVM_PLUGIN_ID = "org.jetbrains.kotlin.jvm"
+
+        const val KOTLIN_KAPT_PLUGIN_ID = "org.jetbrains.kotlin.kapt"
 
     }
 }

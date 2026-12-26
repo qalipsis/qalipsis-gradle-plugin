@@ -48,10 +48,11 @@ open class QalipsisPluginsExtension {
     }
 
     /**
-     * Enables the QALIPSIS HTTP Plugin.
+     * Enables the QALIPSIS HTTP Plugin, which only exists until QALIPSIS 0.18.
      *
      * @param version version of the plugin to use, defaults to the version provided by the configured QALIPSIS version.
      */
+    @Deprecated("The HTTP plugin does not exist since QALIPSIS 0.19, use the HTTP steps of the Netty plugin", ReplaceWith("netty()"))
     fun http(version: String? = null) {
         requiredPluginsDependency += "io.qalipsis.plugin:qalipsis-plugin-http" + version?.let { ":$it" }.orEmpty()
         requiredPlugins += "http"
@@ -130,10 +131,11 @@ open class QalipsisPluginsExtension {
 
 
     /**
-     * Enables the QALIPSIS R2DBC Jasync Plugin.
+     * Enables the QALIPSIS R2DBC Jasync Plugin, which only exists until QALIPSIS 0.18.
      *
      * @param version version of the plugin to use, defaults to the version provided by the configured QALIPSIS version.
      */
+    @Deprecated("The R2DBC Jasync plugin does not exist since QALIPSIS 0.19, use the SQL plugin", ReplaceWith("sql()"))
     fun r2dbcJasync(version: String? = null) {
         requiredPluginsDependency += "io.qalipsis.plugin:qalipsis-plugin-r2dbc-jasync" + version?.let { ":$it" }
             .orEmpty()
@@ -193,14 +195,13 @@ open class QalipsisPluginsExtension {
     }
 
     /**
-     * Adds all the plugins to the project.
+     * Adds all the plugins of the current version of QALIPSIS to the project.
      */
     fun all() {
         apacheCassandra()
         apacheKafka()
         elasticsearch()
         graphite()
-        http()
         influxDb()
         jackson()
         jms()
@@ -208,7 +209,6 @@ open class QalipsisPluginsExtension {
         mail()
         mongoDb()
         netty()
-        r2dbcJasync()
         rabbitMq()
         redisLettuce()
         slack()

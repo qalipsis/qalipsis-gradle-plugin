@@ -111,7 +111,6 @@ Available plugins:
 - `apacheKafka`
 - `elasticsearch`
 - `graphite`
-- `http`
 - `influxDb`
 - `jackson`
 - `jms`
@@ -119,13 +118,37 @@ Available plugins:
 - `mail`
 - `mongoDb`
 - `netty`
-- `r2dbcJasync`
 - `rabbitMq`
 - `redisLettuce`
 - `slack`
 - `sql`
 - `timescaleDb`
 
+
+## Declarative scenarios (YAML and JSON)
+
+The YAML and JSON files under `src/main/resources/scenarios` are packaged with the project and run like the Kotlin
+scenarios. A project with only declarative scenarios needs no Kotlin code: the plugin applies the Kotlin compiler and
+KAPT only when the project has Kotlin sources.
+
+| Task                        | Purpose                                                                                                                                                                                     |
+|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `qalipsisValidateScenarios` | Verifies all the scenarios of the project without running them, and fails with the location of the first error. Part of `check` for projects with both head and factory (the default). |
+| `qalipsisScenarioSchema`    | Writes the JSON Schema of the declarative scenarios, for the QALIPSIS plugins of the project, to `build/qalipsis/scenario-schema.json`.                                                  |
+
+Reference the schema in the first line of a YAML scenario, so that IntelliJ IDEA or VS Code (YAML extension) complete
+and verify it:
+
+```yaml
+# yaml-language-server: $schema=../../../../build/qalipsis/scenario-schema.json
+qalipsis: 1
+scenario:
+  name: my-scenario
+load:
+  - returns: { value: A }
+```
+
+Declarative scenarios require QALIPSIS 0.19 or later.
 
 ## Applying the cloud plugin
 ```kotlin
