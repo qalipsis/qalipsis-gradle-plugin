@@ -45,7 +45,7 @@ abstract class RunQalipsis @Inject constructor(
         maxHeapSize = "1g"
         workingDir = project.projectDir
         // Forces the class to execute.
-        mainClass.set("io.qalipsis.runtime.Qalipsis")
+        mainClass.set(QALIPSIS_MAIN_CLASS)
 
         // The compilation should be triggered before the execution.
         project.afterEvaluate {

@@ -108,6 +108,8 @@ tasks {
         "qalipsis.version" to qalipsisVersion
     )
     withType<ProcessResources> {
+        // Declared as inputs, so that the resources are processed again when a value changes.
+        inputs.properties(replacedPropertiesInResources)
         filter<org.apache.tools.ant.filters.ReplaceTokens>("tokens" to replacedPropertiesInResources)
     }
 

@@ -1,6 +1,7 @@
 package io.qalipsis.gradle.cloud
 
 import assertk.assertThat
+import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import io.mockk.MockKAnnotations
 import io.mockk.every
@@ -36,7 +37,7 @@ internal class SSEListenerTests {
     @MockK
     lateinit var logger: Logger
 
-    private var operationResult = CompletableFuture<Result<Unit>>()
+    private var operationResult = RecordingFuture()
 
     private val eventSource = mockk<EventSource>()
 
@@ -50,7 +51,7 @@ internal class SSEListenerTests {
 
     @BeforeEach
     fun initializeMocks() {
-        operationResult = spyk(CompletableFuture())
+        operationResult = RecordingFuture()
         sseListener = spyk(SSEListener(operationResult, logger), recordPrivateCalls = true)
     }
 
@@ -141,7 +142,7 @@ internal class SSEListenerTests {
         sseListener.onClosed(eventSource)
 
         // then
-        verify { operationResult.complete(Result.success(Unit)) }
+        assertThat(operationResult.completions).isEqualTo(listOf(Result.success(Unit)))
         assertTrue { operationResult.isDone }
         assertTrue { operationResult.get().isSuccess }
     }
@@ -212,7 +213,7 @@ internal class SSEListenerTests {
         assertTrue { operationResult.isDone }
         assertTrue { operationResult.get().isFailure }
         verify { logger.error("Error from the cloud server: Authentication failed.") }
-        verify(exactly = 2) { operationResult.complete(withArg { it.isFailure }) }
+        assertThat(operationResult.completions.filter { it.isFailure }).hasSize(2)
     }
 
     @ParameterizedTest
@@ -268,7 +269,7 @@ internal class SSEListenerTests {
         assertTrue { operationResult.isDone }
         assertTrue { operationResult.get().isFailure }
         verify { logger.error("Error from the cloud server: Internal server error.") }
-        verify(exactly = 2) { operationResult.complete(withArg { it.isFailure }) }
+        assertThat(operationResult.completions.filter { it.isFailure }).hasSize(2)
     }
 
     @ParameterizedTest
@@ -351,7 +352,7 @@ internal class SSEListenerTests {
         verify { logger.error("Error from the cloud server: Service Unavailable.") }
         assertTrue { operationResult.isDone }
         assertTrue { operationResult.get().isFailure }
-        verify(exactly = 2) { operationResult.complete(withArg { it.isFailure }) }
+        assertThat(operationResult.completions.filter { it.isFailure }).hasSize(2)
     }
 
     companion object {
@@ -379,4 +380,17 @@ internal class SSEListenerTests {
         }
     }
 
+}
+
+/**
+ * Future recording the results it is completed with: a spy cannot copy the private fields of a class of the JDK.
+ */
+private class RecordingFuture : CompletableFuture<Result<Unit>>() {
+
+    val completions = mutableListOf<Result<Unit>>()
+
+    override fun complete(value: Result<Unit>): Boolean {
+        completions += value
+        return super.complete(value)
+    }
 }

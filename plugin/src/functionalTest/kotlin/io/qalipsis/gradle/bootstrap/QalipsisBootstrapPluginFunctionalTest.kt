@@ -3,6 +3,9 @@ package io.qalipsis.gradle.bootstrap
 import io.kotest.assertions.asClue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.shouldBe
+import org.gradle.testkit.runner.TaskOutcome
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -10,10 +13,45 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import org.apache.commons.lang3.RandomStringUtils
 
 private const val GRADLE_BUILD_FILE = "build.gradle.kts"
+
+/**
+ * Published version of QALIPSIS supporting the declarative scenarios, used by the tests running QALIPSIS.
+ */
+private const val DECLARATIVE_SCENARIOS_VERSION = "0.19.a-SNAPSHOT"
+
+private const val VALID_SCENARIO = """qalipsis: 1
+scenario:
+  name: my-yaml-scenario
+  minionsCount: 2
+load:
+  - returns: { value: A }
+"""
+
+private const val INVALID_SCENARIO = """qalipsis: 1
+scenario: { name: my-invalid-scenario }
+load:
+  - unknown:
+"""
+
+/**
+ * Writes a Kotlin source file in the project, which makes the plugin apply Kotlin and KAPT.
+ */
+private fun Path.addKotlinSource() {
+    resolve("src/main/kotlin/my").createDirectories().resolve("MyScenario.kt").writeText("package my\n\nclass MyScenario\n")
+}
+
+/**
+ * Writes a declarative scenario in the resources of the project.
+ */
+private fun Path.addDeclarativeScenario(fileName: String, content: String) {
+    resolve("src/main/resources/scenarios").createDirectories().resolve(fileName).writeText(content)
+}
 
 internal class QalipsisBootstrapPluginFunctionalTest {
 
@@ -38,6 +76,7 @@ plugins {
 
 afterEvaluate {
     $listDependencies
+    logger.lifecycle("Kotlin applied: ${'$'}{plugins.hasPlugin("org.jetbrains.kotlin.jvm")}")
 }
 """
             )
@@ -53,17 +92,59 @@ afterEvaluate {
 
             // Then
             val output = result.output
-            output shouldContain "Using QALIPSIS 0.+"
+            output shouldContain "Using QALIPSIS 0.19.a"
             output shouldContain """
 implementation: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-runtime:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
+        """.trimIndent()
+            output shouldNotContain "kapt:"
+            output shouldContain "Kotlin applied: false"
+        }
+
+
+        @Test
+        fun `should apply Kotlin and KAPT when the project has Kotlin sources`(@TempDir tempFolder: Path) {
+            // Given
+            tempFolder.addKotlinSource()
+            val buildFile = tempFolder.resolve(GRADLE_BUILD_FILE)
+            buildFile.writeText(
+                """
+plugins {
+    id("io.qalipsis.bootstrap")
+}
+
+afterEvaluate {
+    $listDependencies
+}
+"""
+            )
+
+            // When
+            val runner = GradleRunner.create()
+                .withProjectDir(tempFolder.toFile())
+                .forwardOutput()
+                .withPluginClasspath()
+                .withDebug(true)
+                .withArguments("--stacktrace")
+            val result = runner.build()
+
+            // Then
+            val output = result.output
+            output shouldContain "Using QALIPSIS 0.19.a"
+            output shouldContain """
+implementation: 
+ - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
+ - io.qalipsis:qalipsis-runtime:<unspecified>:<unspecified>
+ - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
+ - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
 kapt: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
         """.trimIndent()
         }
 
@@ -134,6 +215,7 @@ plugins {
         @Test
         fun `should load the plugin with dependencies and plugins`(@TempDir tempFolder: Path) {
             // Given
+            tempFolder.addKotlinSource()
             val buildFile = tempFolder.resolve(GRADLE_BUILD_FILE)
             buildFile.writeText(
                 """
@@ -174,7 +256,7 @@ $listDependencies
 
             // Then
             val output = result.output
-            output shouldContain "Using QALIPSIS 0.+"
+            output shouldContain "Using QALIPSIS 0.19.a"
             output shouldContain """
 implementation: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
@@ -183,13 +265,13 @@ implementation:
  - org.slf4j:slf4j-api:1.7.36:<unspecified>
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-kafka:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-elasticsearch:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-netty:<unspecified>:<unspecified>
 kapt: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
 runtimeOnly: 
  - io.netty:netty-transport-native-kqueue:<unspecified>:osx-x86_64
 testImplementation: 
@@ -201,6 +283,7 @@ testImplementation:
         @Test
         fun `should load the plugin with the default version and as a head only`(@TempDir tempFolder: Path) {
             // Given
+            tempFolder.addKotlinSource()
             val buildFile = tempFolder.resolve(GRADLE_BUILD_FILE)
             buildFile.writeText(
                 """
@@ -229,16 +312,16 @@ afterEvaluate {
 
             // Then
             val output = result.output
-            output shouldContain "Using QALIPSIS 0.+"
+            output shouldContain "Using QALIPSIS 0.19.a"
             output shouldContain """
 implementation: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-runtime:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
 kapt: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
 testImplementation: 
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
@@ -248,6 +331,7 @@ testImplementation:
         @Test
         fun `should load the plugin with the default version and as a factory only`(@TempDir tempFolder: Path) {
             // Given
+            tempFolder.addKotlinSource()
             val buildFile = tempFolder.resolve(GRADLE_BUILD_FILE)
             buildFile.writeText(
                 """
@@ -276,16 +360,16 @@ afterEvaluate {
 
             // Then
             val output = result.output
-            output shouldContain "Using QALIPSIS 0.+"
+            output shouldContain "Using QALIPSIS 0.19.a"
             output shouldContain """
 implementation: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-runtime:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
 kapt: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
         """.trimIndent()
         }
     }
@@ -300,7 +384,6 @@ kapt:
                 "apacheKafka,qalipsis-plugin-kafka",
                 "elasticsearch,qalipsis-plugin-elasticsearch",
                 "graphite,qalipsis-plugin-graphite",
-                "http,qalipsis-plugin-http",
                 "influxDb,qalipsis-plugin-influxdb",
                 "jackson,qalipsis-plugin-jackson",
                 "jms,qalipsis-plugin-jms",
@@ -308,7 +391,6 @@ kapt:
                 "mail,qalipsis-plugin-mail",
                 "mongoDb,qalipsis-plugin-mongodb",
                 "netty,qalipsis-plugin-netty",
-                "r2dbcJasync,qalipsis-plugin-r2dbc-jasync",
                 "rabbitMq,qalipsis-plugin-rabbitmq",
                 "redisLettuce,qalipsis-plugin-redis-lettuce",
                 "slack,qalipsis-plugin-slack",
@@ -318,6 +400,7 @@ kapt:
         )
         fun `should load the plugins`(pluginExtension: String, pluginDependency: String, @TempDir tempFolder: Path) {
             // Given
+            tempFolder.addKotlinSource()
             val buildFile = tempFolder.resolve(GRADLE_BUILD_FILE)
             buildFile.writeText(
                 """
@@ -348,18 +431,18 @@ $listDependencies
 
             // Then
             val output = result.output
-            output shouldContain "Using QALIPSIS 0.+"
+            output shouldContain "Using QALIPSIS 0.19.a"
             output shouldContain """
 implementation: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-runtime:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
  - io.qalipsis.plugin:$pluginDependency:<unspecified>:<unspecified>
 kapt: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
         """.trimIndent()
         }
 
@@ -371,7 +454,6 @@ kapt:
                 "apacheKafka,qalipsis-plugin-kafka",
                 "elasticsearch,qalipsis-plugin-elasticsearch",
                 "graphite,qalipsis-plugin-graphite",
-                "http,qalipsis-plugin-http",
                 "influxDb,qalipsis-plugin-influxdb",
                 "jackson,qalipsis-plugin-jackson",
                 "jms,qalipsis-plugin-jms",
@@ -379,7 +461,6 @@ kapt:
                 "mail,qalipsis-plugin-mail",
                 "mongoDb,qalipsis-plugin-mongodb",
                 "netty,qalipsis-plugin-netty",
-                "r2dbcJasync,qalipsis-plugin-r2dbc-jasync",
                 "rabbitMq,qalipsis-plugin-rabbitmq",
                 "redisLettuce,qalipsis-plugin-redis-lettuce",
                 "slack,qalipsis-plugin-slack",
@@ -389,6 +470,7 @@ kapt:
         )
         fun `should load the plugins with the specified version`(pluginExtension: String, pluginDependency: String, @TempDir tempFolder: Path) {
             // Given
+            tempFolder.addKotlinSource()
             val buildFile = tempFolder.resolve(GRADLE_BUILD_FILE)
             val pluginVersion = RandomStringUtils.secure().nextAlphanumeric(6)
             buildFile.writeText(
@@ -420,24 +502,25 @@ $listDependencies
 
             // Then
             val output = result.output
-            output shouldContain "Using QALIPSIS 0.+"
+            output shouldContain "Using QALIPSIS 0.19.a"
             output shouldContain """
 implementation: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-runtime:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
  - io.qalipsis.plugin:$pluginDependency:$pluginVersion:<unspecified>
 kapt: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
         """.trimIndent()
         }
 
         @Test
         fun `should load all the plugins at once`(@TempDir tempFolder: Path) {
             // Given
+            tempFolder.addKotlinSource()
             val buildFile = tempFolder.resolve(GRADLE_BUILD_FILE)
             buildFile.writeText(
                 """
@@ -451,7 +534,6 @@ qalipsis {
         apacheKafka()
         elasticsearch()
         graphite()
-        http()
         influxDb()
         jackson()
         jms()
@@ -459,7 +541,6 @@ qalipsis {
         mail()
         mongoDb()
         netty()
-        r2dbcJasync()
         rabbitMq()
         redisLettuce()
         slack()
@@ -485,19 +566,18 @@ $listDependencies
 
             // Then
             val output = result.output
-            output shouldContain "Using QALIPSIS 0.+"
+            output shouldContain "Using QALIPSIS 0.19.a"
             output shouldContain """
 implementation: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-runtime:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-cassandra:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-kafka:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-elasticsearch:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-graphite:<unspecified>:<unspecified>
- - io.qalipsis.plugin:qalipsis-plugin-http:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-influxdb:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-jackson:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-jms:<unspecified>:<unspecified>
@@ -505,7 +585,6 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-mail:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-mongodb:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-netty:<unspecified>:<unspecified>
- - io.qalipsis.plugin:qalipsis-plugin-r2dbc-jasync:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-rabbitmq:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-redis-lettuce:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-slack:<unspecified>:<unspecified>
@@ -513,13 +592,14 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-timescaledb:<unspecified>:<unspecified>
 kapt: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
         """.trimIndent()
         }
 
         @Test
         fun `should load all the plugins individually`(@TempDir tempFolder: Path) {
             // Given
+            tempFolder.addKotlinSource()
             val buildFile = tempFolder.resolve(GRADLE_BUILD_FILE)
             buildFile.writeText(
                 """
@@ -550,19 +630,18 @@ $listDependencies
 
             // Then
             val output = result.output
-            output shouldContain "Using QALIPSIS 0.+"
+            output shouldContain "Using QALIPSIS 0.19.a"
             output shouldContain """
 implementation: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-runtime:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-cassandra:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-kafka:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-elasticsearch:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-graphite:<unspecified>:<unspecified>
- - io.qalipsis.plugin:qalipsis-plugin-http:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-influxdb:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-jackson:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-jms:<unspecified>:<unspecified>
@@ -570,7 +649,6 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-mail:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-mongodb:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-netty:<unspecified>:<unspecified>
- - io.qalipsis.plugin:qalipsis-plugin-r2dbc-jasync:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-rabbitmq:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-redis-lettuce:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-slack:<unspecified>:<unspecified>
@@ -578,7 +656,7 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-timescaledb:<unspecified>:<unspecified>
 kapt: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
- - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.19.a:<unspecified>
         """.trimIndent()
         }
     }
@@ -594,6 +672,9 @@ kapt:
                 """
 plugins {
     id("io.qalipsis.bootstrap")
+}
+qalipsis {
+    version("$DECLARATIVE_SCENARIOS_VERSION")
 }
 """
             )
@@ -625,6 +706,10 @@ import io.qalipsis.gradle.bootstrap.tasks.RunQalipsis
 plugins {
     id("io.qalipsis.bootstrap")
 }
+
+qalipsis {
+    version("$DECLARATIVE_SCENARIOS_VERSION")
+}
     
 tasks {
     named<RunQalipsis>("qalipsisRunAllScenarios") {
@@ -655,6 +740,67 @@ tasks {
             output shouldContain "-c, report.export.junit.enabled=true, -c, report.export.junit.folder="
             output shouldContain "-c, configuration1=true, -c, configuration2=a-value]"
         }
-    }
+
+        @Test
+        fun `should build and verify a project with only declarative scenarios`(@TempDir tempFolder: Path) {
+            // Given
+            tempFolder.addDeclarativeScenario("my-scenario.yaml", VALID_SCENARIO)
+            tempFolder.resolve(GRADLE_BUILD_FILE).writeText(
+                """
+plugins {
+    id("io.qalipsis.bootstrap")
 }
 
+qalipsis {
+    version("$DECLARATIVE_SCENARIOS_VERSION")
+}
+"""
+            )
+
+            // When
+            val result = GradleRunner.create()
+                .withProjectDir(tempFolder.toFile())
+                .forwardOutput()
+                .withPluginClasspath()
+                .withArguments("build", "qalipsisScenarioSchema")
+                .build()
+
+            // Then
+            result.task(":compileKotlin") shouldBe null
+            result.task(":kaptKotlin") shouldBe null
+            result.task(":qalipsisValidateScenarios")?.outcome shouldBe TaskOutcome.SUCCESS
+            result.output shouldContain "Scenario my-yaml-scenario"
+            result.output shouldContain "1 valid scenario(s)"
+            tempFolder.resolve("build/qalipsis/scenario-schema.json").readText() shouldContain "\"returns\""
+        }
+
+        @Test
+        fun `should fail the build with the location of an invalid declarative scenario`(@TempDir tempFolder: Path) {
+            // Given
+            tempFolder.addDeclarativeScenario("my-invalid-scenario.yaml", INVALID_SCENARIO)
+            tempFolder.resolve(GRADLE_BUILD_FILE).writeText(
+                """
+plugins {
+    id("io.qalipsis.bootstrap")
+}
+
+qalipsis {
+    version("$DECLARATIVE_SCENARIOS_VERSION")
+}
+"""
+            )
+
+            // When
+            val result = GradleRunner.create()
+                .withProjectDir(tempFolder.toFile())
+                .forwardOutput()
+                .withPluginClasspath()
+                .withArguments("check")
+                .buildAndFail()
+
+            // Then
+            result.task(":qalipsisValidateScenarios")?.outcome shouldBe TaskOutcome.FAILED
+            result.output shouldContain "my-invalid-scenario.yaml:4"
+        }
+    }
+}
