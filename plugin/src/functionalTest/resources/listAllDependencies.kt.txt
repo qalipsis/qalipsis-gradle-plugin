@@ -3,7 +3,7 @@
  */
 configurations
     .filter { it.dependencies.isNotEmpty() }
-    .filter { it.name in setOf("implementation", "kapt", "testImplementation", "runtimeOnly") }
+    .filter { it.name in setOf("implementation", "kapt", "ksp", "testImplementation", "runtimeOnly") }
     .forEach { configuration ->
         val dependencies = configuration.dependencies
             .takeIf { it.isNotEmpty() }

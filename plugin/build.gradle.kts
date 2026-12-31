@@ -9,7 +9,6 @@ plugins {
 
     // Apply the Kotlin JVM plugin to add support for Kotlin.
     kotlin("jvm") version "2.4.10"
-    kotlin("kapt") version "2.4.10"
     publishing
     signing
     id("com.gradle.plugin-publish") version "2.2.1"
@@ -127,10 +126,6 @@ tasks {
 
 }
 
-kapt {
-    useBuildCache = false
-}
-
 dependencies {
     // Align versions of all Kotlin components
     implementation(platform("org.jetbrains.kotlin:kotlin-bom"))
@@ -149,6 +144,7 @@ dependencies {
     implementation(platform("io.ktor:ktor-bom:3.1.1"))
 
     api("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.10")
+    api("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.16")
 
     // Use the Kotlin test library.
     testImplementation("org.apache.commons:commons-lang3:3.19.0")
@@ -181,7 +177,6 @@ dependencies {
 val functionalTestSourceSet = sourceSets.create("functionalTest")
 
 configurations["functionalTestImplementation"].extendsFrom(configurations["testImplementation"])
-configurations["kaptFunctionalTest"].extendsFrom(configurations["kaptTest"])
 
 configurations.filter { it.name.contains("functional", true) }.forEach {
     project.logger.lifecycle("Configuration: ${it.name}: ${it.allDependencies.joinToString { "${it.group}:${it.name}:${it.version}" }}")

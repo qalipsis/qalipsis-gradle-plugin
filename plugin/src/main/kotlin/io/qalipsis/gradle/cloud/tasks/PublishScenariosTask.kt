@@ -51,6 +51,7 @@ internal abstract class PublishScenariosTask : DefaultTask() {
                         || it.name.startsWith("kotlin")
                         || it.name == "compileOnly"
                         || it.name.startsWith("kapt")
+                        || it.name.startsWith("ksp")
             }
             .flatMap { configuration ->
                 logger.debug("Filtering the ${configuration.dependencies.size} dependencies of ${configuration.name}")
