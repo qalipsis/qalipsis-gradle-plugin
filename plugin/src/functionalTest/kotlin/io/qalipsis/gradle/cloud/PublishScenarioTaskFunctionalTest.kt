@@ -64,7 +64,7 @@ internal class PublishScenarioTaskFunctionalTest {
             .withPluginClasspath()
             .withProjectDir(tempFolder.toFile())
             .withDebug(true)
-            .withArguments("qalipsisCloudPublish")
+            .withArguments("qalipsisPublish")
         val result = runner.build()
 
         // Then
@@ -114,7 +114,7 @@ internal class PublishScenarioTaskFunctionalTest {
             .withPluginClasspath()
             .withProjectDir(tempFolder.toFile())
             .withDebug(true)
-            .withArguments("qalipsisCloudPublish")
+            .withArguments("qalipsisPublish")
         val result = runner.buildAndFail()
 
         // Then
@@ -156,7 +156,7 @@ internal class PublishScenarioTaskFunctionalTest {
             .withPluginClasspath()
             .withProjectDir(tempFolder.toFile())
             .withDebug(true)
-            .withArguments("qalipsisCloudPublish")
+            .withArguments("qalipsisPublish")
         val result = runner.buildAndFail()
 
         // Then
@@ -196,7 +196,7 @@ internal class PublishScenarioTaskFunctionalTest {
             .withPluginClasspath()
             .withProjectDir(tempFolder.toFile())
             .withDebug(true)
-            .withArguments("qalipsisCloudPublish")
+            .withArguments("qalipsisPublish")
         val result = runner.buildAndFail()
 
         // Then

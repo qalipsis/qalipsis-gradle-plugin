@@ -11,6 +11,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.gradle.work.DisableCachingByDefault
 import org.gradle.api.DefaultTask
 import org.gradle.api.tasks.TaskAction
 import java.io.IOException
@@ -22,6 +23,7 @@ import javax.inject.Inject
  *
  * @author Francisca Eze
  */
+@DisableCachingByDefault(because = "Executes a campaign in QALIPSIS Cloud")
 abstract class CloudRunQalipsis @Inject constructor() : DefaultTask() {
 
     private val mapper = jacksonObjectMapper()

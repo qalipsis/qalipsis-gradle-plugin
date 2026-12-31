@@ -24,7 +24,7 @@ internal class QalipsisBootstrapPlugin : Plugin<Project> {
 
     override fun apply(project: Project) {
         val extension = project.extensions.create("qalipsis", QalipsisBootstrapExtension::class.java)
-        project.tasks.create("qalipsisRunAllScenarios", RunQalipsis::class.java)
+        project.tasks.register("qalipsisRunAllScenarios", RunQalipsis::class.java)
 
         project.pluginManager.apply(KotlinPluginWrapper::class.java)
         project.pluginManager.apply(Kapt3GradleSubplugin::class.java)

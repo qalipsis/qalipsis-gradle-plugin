@@ -16,7 +16,7 @@ internal class QalipsisCloudPlugin : Plugin<Project> {
     private val scenariosListService = ScenariosListService()
 
     override fun apply(project: Project) {
-        project.tasks.create("qalipsisPublish", PublishScenariosTask::class.java)
+        project.tasks.register("qalipsisPublish", PublishScenariosTask::class.java)
 
         val listScenarios = if (project.hasProperty("qalipsis.cloud.registry.list")) {
             project.property("qalipsis.cloud.registry.list").toString().toBoolean()
@@ -48,7 +48,7 @@ internal class QalipsisCloudPlugin : Plugin<Project> {
             scenarios.forEach { scenario ->
                 // When the scenario name is "my-scenario", the task name is "deleteMyScenario"
                 val taskName = "qalipsisCloudDeleteScenario" + Helper.camelCaseScenarioName(scenario.name)
-                project.tasks.create(taskName, DeleteScenarioTask::class.java, taskName, scenario)
+                project.tasks.register(taskName, DeleteScenarioTask::class.java, taskName, scenario)
             }
         }
     }

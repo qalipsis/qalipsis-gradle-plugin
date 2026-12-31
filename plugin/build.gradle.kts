@@ -12,8 +12,8 @@ plugins {
     kotlin("kapt") version "2.3.21"
     publishing
     signing
-    id("com.gradle.plugin-publish") version "1.2.1"
-    id("com.github.johnrengelman.shadow") version "8.1.1"
+    id("com.gradle.plugin-publish") version "2.2.1"
+    id("com.gradleup.shadow") version "9.6.1"
 }
 
 group = "io.qalipsis.gradle"
@@ -29,7 +29,7 @@ gradlePlugin {
     website.set("https://qalipsis.io")
     vcsUrl.set("https://github.com/qalipsis/qalipsis-gradle-plugin.git")
 
-    val bootstrap by plugins.creating {
+    plugins.create("bootstrap") {
         id = "io.qalipsis.bootstrap"
         displayName = "QALIPSIS Bootstrap Gradle Plugin"
         description = "Simplifies the creation of new QALIPSIS projects and integration into CI/CD pipelines"
@@ -54,7 +54,7 @@ gradlePlugin {
         )
         implementationClass = "io.qalipsis.gradle.bootstrap.QalipsisBootstrapPlugin"
     }
-    val cloud by plugins.creating {
+    plugins.create("cloud") {
         id = "io.qalipsis.cloud"
         displayName = "QALIPSIS Cloud Gradle Plugin"
         description = "Deploy and execute your QALIPSIS tests worldwide"
@@ -107,7 +107,7 @@ tasks {
         }
     }
 
-    val qalipsisVersion: String by project
+    val qalipsisVersion = project.property("qalipsisVersion") as String
     val replacedPropertiesInResources = mapOf(
         "project.version" to project.version,
         "qalipsis.version" to qalipsisVersion
@@ -188,7 +188,7 @@ configurations.filter { it.name.contains("functional", true) }.forEach {
 }
 
 // Add a task to run the functional tests
-val functionalTest by tasks.registering(Test::class) {
+val functionalTest = tasks.register<Test>("functionalTest") {
     group = "verification"
     testClassesDirs = functionalTestSourceSet.output.classesDirs
     classpath = functionalTestSourceSet.runtimeClasspath
