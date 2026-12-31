@@ -23,6 +23,11 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPluginWrapper
 internal class QalipsisBootstrapPlugin : Plugin<Project> {
 
     override fun apply(project: Project) {
+        // KAPT only runs the processors of Micronaut in the JVM of Gradle when it is the one of the toolchain: in a
+        // worker process, the JavaParser embedded in Gradle hides the one required by Micronaut.
+        check(JavaVersion.current() >= JAVA_VERSION) {
+            "Gradle has to run with Java ${JAVA_VERSION.majorVersion} or later to build a QALIPSIS project, but it runs with Java ${JavaVersion.current()}"
+        }
         val extension = project.extensions.create("qalipsis", QalipsisBootstrapExtension::class.java)
         project.tasks.register("qalipsisRunAllScenarios", RunQalipsis::class.java)
 
@@ -194,7 +199,7 @@ internal class QalipsisBootstrapPlugin : Plugin<Project> {
         /**
          * Default version of Java as source and target.
          */
-        val JAVA_VERSION = JavaVersion.VERSION_11
+        val JAVA_VERSION = JavaVersion.VERSION_25
 
     }
 }

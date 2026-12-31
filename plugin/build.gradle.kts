@@ -8,8 +8,8 @@ plugins {
     `java-test-fixtures`
 
     // Apply the Kotlin JVM plugin to add support for Kotlin.
-    kotlin("jvm") version "2.3.21"
-    kotlin("kapt") version "2.3.21"
+    kotlin("jvm") version "2.4.10"
+    kotlin("kapt") version "2.4.10"
     publishing
     signing
     id("com.gradle.plugin-publish") version "2.2.1"
@@ -145,10 +145,10 @@ dependencies {
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 
     // Use the Kotlin standard library.
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.3.21")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.10")
     implementation(platform("io.ktor:ktor-bom:3.1.1"))
 
-    api("org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.21")
+    api("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.10")
 
     // Use the Kotlin test library.
     testImplementation("org.apache.commons:commons-lang3:3.19.0")
@@ -163,7 +163,7 @@ dependencies {
     testImplementation("io.ktor:ktor-server-netty")
     testImplementation("io.ktor:ktor-server-sse")
     testImplementation("io.ktor:ktor-server-test-host")
-    testImplementation("io.mockk:mockk:1.13.17")
+    testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("com.willowtreeapps.assertk:assertk-jvm:0.28.1")
     testImplementation(gradleTestKit())
 
