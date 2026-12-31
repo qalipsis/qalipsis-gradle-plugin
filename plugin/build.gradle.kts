@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
@@ -6,8 +8,8 @@ plugins {
     `java-test-fixtures`
 
     // Apply the Kotlin JVM plugin to add support for Kotlin.
-    kotlin("jvm") version "2.1.0"
-    kotlin("kapt") version "2.1.0"
+    kotlin("jvm") version "2.3.21"
+    kotlin("kapt") version "2.3.21"
     publishing
     signing
     id("com.gradle.plugin-publish") version "1.2.1"
@@ -96,9 +98,12 @@ if (System.getProperty(signingKeyId) != null || System.getenv(signingKeyId) != n
 
 tasks {
     withType<KotlinCompile>().configureEach {
-        kotlinOptions {
-            jvmTarget = target.majorVersion
+        compilerOptions {
+            jvmTarget = JvmTarget.fromTarget(target.majorVersion)
             javaParameters = true
+            // Keeps the plugin classes readable by the Kotlin embedded in the older supported versions of Gradle.
+            languageVersion = KotlinVersion.KOTLIN_2_2
+            apiVersion = KotlinVersion.KOTLIN_2_2
         }
     }
 
@@ -139,11 +144,11 @@ dependencies {
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 
-    // Use the Kotlin JDK 8 standard library.
-    implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.1.0")
+    // Use the Kotlin standard library.
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.3.21")
     implementation(platform("io.ktor:ktor-bom:3.1.1"))
 
-    api("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.0")
+    api("org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.21")
 
     // Use the Kotlin test library.
     testImplementation("org.apache.commons:commons-lang3:3.19.0")
