@@ -10,6 +10,7 @@ import okhttp3.MultipartBody
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.sse.EventSources
+import org.gradle.work.DisableCachingByDefault
 import org.gradle.api.DefaultTask
 import org.gradle.api.artifacts.ExternalDependency
 import org.gradle.api.attributes.Category
@@ -20,6 +21,7 @@ import java.util.concurrent.CompletableFuture
 /**
  * Task in charge of pushing the local scenarios to QALIPSIS Cloud.
  */
+@DisableCachingByDefault(because = "Publishes the scenarios to QALIPSIS Cloud")
 internal abstract class PublishScenariosTask : DefaultTask() {
     init {
         outputs.upToDateWhen {
@@ -30,12 +32,8 @@ internal abstract class PublishScenariosTask : DefaultTask() {
             // When the project is offline, the task is disabled.
             !project.gradle.startParameter.isOffline
         }
-        project.afterEvaluate {
-            dependsOn(project.tasks.getByPath("jar"))
-        }
+        dependsOn("jar")
     }
-
-    override fun getName() = "qalipsisCloudPublish"
 
     override fun getGroup() = "qalipsis cloud"
 
@@ -53,6 +51,7 @@ internal abstract class PublishScenariosTask : DefaultTask() {
                         || it.name.startsWith("kotlin")
                         || it.name == "compileOnly"
                         || it.name.startsWith("kapt")
+                        || it.name.startsWith("ksp")
             }
             .flatMap { configuration ->
                 logger.debug("Filtering the ${configuration.dependencies.size} dependencies of ${configuration.name}")

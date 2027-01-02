@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
@@ -6,12 +8,11 @@ plugins {
     `java-test-fixtures`
 
     // Apply the Kotlin JVM plugin to add support for Kotlin.
-    kotlin("jvm") version "2.1.0"
-    kotlin("kapt") version "2.1.0"
+    kotlin("jvm") version "2.4.10"
     publishing
     signing
-    id("com.gradle.plugin-publish") version "1.2.1"
-    id("com.github.johnrengelman.shadow") version "8.1.1"
+    id("com.gradle.plugin-publish") version "2.2.1"
+    id("com.gradleup.shadow") version "9.6.1"
 }
 
 group = "io.qalipsis.gradle"
@@ -27,7 +28,7 @@ gradlePlugin {
     website.set("https://qalipsis.io")
     vcsUrl.set("https://github.com/qalipsis/qalipsis-gradle-plugin.git")
 
-    val bootstrap by plugins.creating {
+    plugins.create("bootstrap") {
         id = "io.qalipsis.bootstrap"
         displayName = "QALIPSIS Bootstrap Gradle Plugin"
         description = "Simplifies the creation of new QALIPSIS projects and integration into CI/CD pipelines"
@@ -52,7 +53,7 @@ gradlePlugin {
         )
         implementationClass = "io.qalipsis.gradle.bootstrap.QalipsisBootstrapPlugin"
     }
-    val cloud by plugins.creating {
+    plugins.create("cloud") {
         id = "io.qalipsis.cloud"
         displayName = "QALIPSIS Cloud Gradle Plugin"
         description = "Deploy and execute your QALIPSIS tests worldwide"
@@ -80,7 +81,8 @@ gradlePlugin {
     }
 }
 
-val target = JavaVersion.VERSION_11
+// Lowest version supported by the Gradle plugin of GraalVM. The plugin itself requires a later one, and tells it.
+val target = JavaVersion.VERSION_17
 
 java {
     sourceCompatibility = target
@@ -96,13 +98,16 @@ if (System.getProperty(signingKeyId) != null || System.getenv(signingKeyId) != n
 
 tasks {
     withType<KotlinCompile>().configureEach {
-        kotlinOptions {
-            jvmTarget = target.majorVersion
+        compilerOptions {
+            jvmTarget = JvmTarget.fromTarget(target.majorVersion)
             javaParameters = true
+            // Keeps the plugin classes readable by the Kotlin embedded in the older supported versions of Gradle.
+            languageVersion = KotlinVersion.KOTLIN_2_2
+            apiVersion = KotlinVersion.KOTLIN_2_2
         }
     }
 
-    val qalipsisVersion: String by project
+    val qalipsisVersion = project.property("qalipsisVersion") as String
     val replacedPropertiesInResources = mapOf(
         "project.version" to project.version,
         "qalipsis.version" to qalipsisVersion
@@ -122,10 +127,6 @@ tasks {
 
 }
 
-kapt {
-    useBuildCache = false
-}
-
 dependencies {
     // Align versions of all Kotlin components
     implementation(platform("org.jetbrains.kotlin:kotlin-bom"))
@@ -139,11 +140,13 @@ dependencies {
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
 
-    // Use the Kotlin JDK 8 standard library.
-    implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.1.0")
+    // Use the Kotlin standard library.
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.10")
     implementation(platform("io.ktor:ktor-bom:3.1.1"))
 
-    api("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.0")
+    api("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.10")
+    api("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.16")
+    api("org.graalvm.buildtools:native-gradle-plugin:1.1.21")
 
     // Use the Kotlin test library.
     testImplementation("org.apache.commons:commons-lang3:3.19.0")
@@ -158,7 +161,7 @@ dependencies {
     testImplementation("io.ktor:ktor-server-netty")
     testImplementation("io.ktor:ktor-server-sse")
     testImplementation("io.ktor:ktor-server-test-host")
-    testImplementation("io.mockk:mockk:1.13.17")
+    testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("com.willowtreeapps.assertk:assertk-jvm:0.28.1")
     testImplementation(gradleTestKit())
 
@@ -176,14 +179,13 @@ dependencies {
 val functionalTestSourceSet = sourceSets.create("functionalTest")
 
 configurations["functionalTestImplementation"].extendsFrom(configurations["testImplementation"])
-configurations["kaptFunctionalTest"].extendsFrom(configurations["kaptTest"])
 
 configurations.filter { it.name.contains("functional", true) }.forEach {
     project.logger.lifecycle("Configuration: ${it.name}: ${it.allDependencies.joinToString { "${it.group}:${it.name}:${it.version}" }}")
 }
 
 // Add a task to run the functional tests
-val functionalTest by tasks.registering(Test::class) {
+val functionalTest = tasks.register<Test>("functionalTest") {
     group = "verification"
     testClassesDirs = functionalTestSourceSet.output.classesDirs
     classpath = functionalTestSourceSet.runtimeClasspath

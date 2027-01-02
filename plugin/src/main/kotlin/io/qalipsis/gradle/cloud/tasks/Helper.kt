@@ -11,7 +11,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import org.gradle.api.Project
-import org.gradle.configurationcache.extensions.capitalized
 import java.util.concurrent.TimeUnit
 
 /**
@@ -104,7 +103,7 @@ internal object Helper {
 
     fun camelCaseScenarioName(scenarioName: String): String {
         return scenarioName.split(Regex("[^a-z0-9]")).joinToString(separator = "") {
-            it.capitalized()
+            it.replaceFirstChar(Char::uppercaseChar)
         }
     }
 }

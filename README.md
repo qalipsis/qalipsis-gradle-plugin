@@ -127,6 +127,42 @@ Available plugins:
 - `timescaleDb`
 
 
+## Compiling the scenarios as a native executable
+
+The bootstrap plugin compiles the project, with its scenarios and the selected QALIPSIS plugins, as a native executable
+that starts almost immediately and requires no Java:
+
+| Task                       | Requirement                                                     | Executable                                              |
+|----------------------------|-----------------------------------------------------------------|---------------------------------------------------------|
+| `nativeCompile`            | GraalVM 25, in the folder of the environment variable `GRAALVM_HOME` | For your system, in `build/native/nativeCompile`        |
+| `nativeCompileInContainer` | Docker                                                          | For Linux, in `build/native/nativeCompileInContainer`   |
+
+```shell
+./gradlew nativeCompileInContainer
+```
+
+The executable accepts the same arguments as QALIPSIS on the JVM, for example `--autostart -s my-scenario`.
+
+The compilation takes several minutes and requires a lot of memory. The compiler uses up to 12 GB by default, and Docker needs
+at least as much for `nativeCompileInContainer`. Change the limit in `gradle.properties`:
+
+```properties
+qalipsis.native.memory=16g
+```
+
+Both tasks use the options of the [Gradle plugin of GraalVM](https://graalvm.github.io/native-build-tools/latest/gradle-plugin.html),
+which is applied with the bootstrap plugin:
+
+```kotlin
+graalvmNative.binaries.named("main") {
+    imageName.set("my-load-test")
+    quickBuild.set(true) // Faster compilation of a less optimized executable.
+}
+```
+
+The classes of your project that are only used by reflection, for example to read JSON, have to be described with the
+[reachability metadata](https://www.graalvm.org/latest/reference-manual/native-image/metadata/) of GraalVM.
+
 ## Applying the cloud plugin
 ```kotlin
 plugins {

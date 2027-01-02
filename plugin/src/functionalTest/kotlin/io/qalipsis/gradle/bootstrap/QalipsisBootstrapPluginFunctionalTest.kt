@@ -3,6 +3,7 @@ package io.qalipsis.gradle.bootstrap
 import io.kotest.assertions.asClue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -61,10 +62,78 @@ implementation:
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+ksp: 
+ - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
+ - io.micronaut:micronaut-inject-kotlin:<unspecified>:<unspecified>
+ - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
+        """.trimIndent()
+        }
+
+        @Test
+        fun `should not share the class loader of the processors between the modules`(@TempDir tempFolder: Path) {
+            // Given
+            tempFolder.resolve(GRADLE_BUILD_FILE).writeText(
+                """
+plugins {
+    id("io.qalipsis.bootstrap")
+}
+
+gradle.projectsEvaluated {
+    tasks.withType<com.google.devtools.ksp.gradle.KspAATask>().forEach {
+        println("${'$'}{it.name} shares the class loader: ${'$'}{it.kspConfig.cacheProcessorClassloader.get()}")
+    }
+}
+"""
+            )
+
+            // When
+            val output = GradleRunner.create()
+                .withProjectDir(tempFolder.toFile())
+                .forwardOutput()
+                .withPluginClasspath()
+                .withArguments("--stacktrace")
+                .build()
+                .output
+
+            // Then
+            output shouldContain "kspKotlin shares the class loader: false"
+            output shouldContain "kspTestKotlin shares the class loader: false"
+        }
+
+        @Test
+        fun `should keep processing the annotations with KAPT when the property is set`(@TempDir tempFolder: Path) {
+            // Given
+            tempFolder.resolve("gradle.properties").writeText("qalipsis.kapt=true")
+            val buildFile = tempFolder.resolve(GRADLE_BUILD_FILE)
+            buildFile.writeText(
+                """
+plugins {
+    id("io.qalipsis.bootstrap")
+}
+
+afterEvaluate {
+    $listDependencies
+}
+"""
+            )
+
+            // When
+            val runner = GradleRunner.create()
+                .withProjectDir(tempFolder.toFile())
+                .forwardOutput()
+                .withPluginClasspath()
+                .withArguments("--stacktrace")
+            val result = runner.build()
+
+            // Then
+            val output = result.output
+            output shouldContain "KAPT is deprecated"
+            output shouldContain """
 kapt: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
         """.trimIndent()
+            output shouldNotContain "ksp: "
         }
 
         @Test
@@ -187,8 +256,9 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-kafka:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-elasticsearch:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-netty:<unspecified>:<unspecified>
-kapt: 
+ksp: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
+ - io.micronaut:micronaut-inject-kotlin:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
 runtimeOnly: 
  - io.netty:netty-transport-native-kqueue:<unspecified>:osx-x86_64
@@ -236,8 +306,9 @@ implementation:
  - io.qalipsis:qalipsis-runtime:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
-kapt: 
+ksp: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
+ - io.micronaut:micronaut-inject-kotlin:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
 testImplementation: 
  - io.qalipsis:qalipsis-head:<unspecified>:<unspecified>
@@ -283,8 +354,9 @@ implementation:
  - io.qalipsis:qalipsis-runtime:<unspecified>:<unspecified>
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
-kapt: 
+ksp: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
+ - io.micronaut:micronaut-inject-kotlin:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
         """.trimIndent()
         }
@@ -357,8 +429,9 @@ implementation:
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
  - io.qalipsis.plugin:$pluginDependency:<unspecified>:<unspecified>
-kapt: 
+ksp: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
+ - io.micronaut:micronaut-inject-kotlin:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
         """.trimIndent()
         }
@@ -429,8 +502,9 @@ implementation:
  - io.qalipsis:qalipsis-factory:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
  - io.qalipsis.plugin:$pluginDependency:$pluginVersion:<unspecified>
-kapt: 
+ksp: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
+ - io.micronaut:micronaut-inject-kotlin:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
         """.trimIndent()
         }
@@ -511,8 +585,9 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-slack:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-sql:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-timescaledb:<unspecified>:<unspecified>
-kapt: 
+ksp: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
+ - io.micronaut:micronaut-inject-kotlin:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
         """.trimIndent()
         }
@@ -576,8 +651,9 @@ implementation:
  - io.qalipsis.plugin:qalipsis-plugin-slack:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-sql:<unspecified>:<unspecified>
  - io.qalipsis.plugin:qalipsis-plugin-timescaledb:<unspecified>:<unspecified>
-kapt: 
+ksp: 
  - io.qalipsis:qalipsis-api-processors:<unspecified>:<unspecified>
+ - io.micronaut:micronaut-inject-kotlin:<unspecified>:<unspecified>
  - (platform) io.qalipsis:qalipsis-platform:0.+:<unspecified>
         """.trimIndent()
         }

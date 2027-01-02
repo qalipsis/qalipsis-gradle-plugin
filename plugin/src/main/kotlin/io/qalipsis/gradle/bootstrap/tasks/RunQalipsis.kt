@@ -1,10 +1,12 @@
 package io.qalipsis.gradle.bootstrap.tasks
 
 import javax.inject.Inject
+import org.gradle.work.DisableCachingByDefault
 import org.gradle.api.Project
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.tasks.JavaExec
 
+@DisableCachingByDefault(because = "Executes QALIPSIS, which has side effects")
 abstract class RunQalipsis @Inject constructor(
     objectFactory: ObjectFactory,
     project: Project
@@ -48,9 +50,7 @@ abstract class RunQalipsis @Inject constructor(
         mainClass.set("io.qalipsis.runtime.Qalipsis")
 
         // The compilation should be triggered before the execution.
-        project.afterEvaluate {
-            dependsOn(project.tasks.getByPath("classes"))
-        }
+        dependsOn("classes")
     }
 
     override fun exec() {

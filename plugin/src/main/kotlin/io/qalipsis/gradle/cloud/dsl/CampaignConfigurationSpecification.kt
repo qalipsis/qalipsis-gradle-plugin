@@ -49,8 +49,8 @@ internal class CampaignConfigurationSpecificationImpl(name: String, objectFactor
             name = campaignName,
             speedFactor = speedFactor.get(),
             startOffsetMs = startOffsetMs.get(),
-            timeout = campaignTimeout.getOrElse(null),
-            hardTimeout = hardTimeout.getOrElse(null),
+            timeout = campaignTimeout.orNull,
+            hardTimeout = hardTimeout.orNull,
             scenarios = scenarios.takeIf { it.isNotEmpty() } ?: null
         )
     }

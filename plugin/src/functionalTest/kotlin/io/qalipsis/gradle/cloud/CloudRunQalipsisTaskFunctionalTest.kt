@@ -394,8 +394,8 @@ internal class CloudRunQalipsisTaskFunctionalTest(
         val result = runner.buildAndFail()
 
         // Then
+        result.output shouldContain "Execution failed for task ':qalipsisRunCampaign'"
         result.output shouldContain """
-            Execution failed for task ':qalipsisRunCampaign'.
             > java.io.IOException:  There was an authentication issue, please check the API token you configured as Gradle property `qalipsis.cloud.registry.token`. Is it still valid and has the permission to write campaigns?
         """.trimIndent()
         assertEquals(TaskOutcome.FAILED, result.task(":qalipsisRunCampaign")?.outcome)
@@ -470,8 +470,8 @@ internal class CloudRunQalipsisTaskFunctionalTest(
         val result = runner.buildAndFail()
 
         // Then
+        result.output shouldContain "Execution failed for task ':qalipsisRunCampaign'"
         result.output shouldContain """
-            Execution failed for task ':qalipsisRunCampaign'.
             > java.io.IOException:  The QALIPSIS server is currently not available, and the campaign could not be started.
                Please try again in a moment.
                If the problem persists, please contact the support.

@@ -3,6 +3,7 @@ package io.qalipsis.gradle.cloud.tasks
 import io.qalipsis.gradle.cloud.model.Scenario
 import io.qalipsis.gradle.cloud.tasks.Helper.authenticate
 import okhttp3.Request
+import org.gradle.work.DisableCachingByDefault
 import org.gradle.api.DefaultTask
 import org.gradle.api.tasks.TaskAction
 import java.io.IOException
@@ -11,6 +12,7 @@ import javax.inject.Inject
 /**
  * Task in charge of deleting a unique scenario from QALIPSIS Cloud.
  */
+@DisableCachingByDefault(because = "Deletes a scenario from QALIPSIS Cloud")
 internal abstract class DeleteScenarioTask @Inject constructor(
     private val taskName: String,
     private val scenario: Scenario,
