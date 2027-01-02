@@ -2,8 +2,11 @@ package io.qalipsis.gradle.bootstrap
 
 import com.google.devtools.ksp.gradle.KspAATask
 import io.qalipsis.gradle.bootstrap.QalipsisBootstrapExtension.DeploymentMode
+import io.qalipsis.gradle.bootstrap.tasks.NativeCompileInContainer
 import io.qalipsis.gradle.bootstrap.tasks.RunQalipsis
 import java.net.URI
+import org.graalvm.buildtools.gradle.NativeImagePlugin
+import org.graalvm.buildtools.gradle.dsl.GraalVMExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -39,6 +42,7 @@ internal class QalipsisBootstrapPlugin : Plugin<Project> {
         configureKotlin(project, processing)
         configureApplication(project)
         configureDistribution(project)
+        configureNativeCompilation(project)
 
         project.dependencies.apply {
             add("implementation", "io.qalipsis:qalipsis-api-processors")
@@ -126,6 +130,30 @@ internal class QalipsisBootstrapPlugin : Plugin<Project> {
     private fun configureApplication(project: Project) {
         project.extensions.configure<JavaApplication>("application") {
             it.mainClass.set("io.qalipsis.runtime.Qalipsis")
+        }
+    }
+
+    /**
+     * Configures the compilation of the project as a native executable, with the GraalVM of the variable `GRAALVM_HOME` or
+     * in a container.
+     */
+    private fun configureNativeCompilation(project: Project) {
+        project.pluginManager.apply(NativeImagePlugin::class.java)
+        val graalVm = project.extensions.getByType(GraalVMExtension::class.java)
+        graalVm.toolchainDetection.set(false)
+        // The tests of the scenarios are executed in the JVM.
+        graalVm.testSupport.set(false)
+        val memory = project.providers.gradleProperty(NATIVE_MEMORY_PROPERTY).orElse(DEFAULT_NATIVE_MEMORY)
+        graalVm.binaries.named("main") { binary ->
+            binary.jvmArgs.add(memory.map { "-Xmx$it" })
+            // Executable on any CPU of the architecture, not only on the one of the build machine.
+            binary.buildArgs.add("-march=compatibility")
+        }
+
+        project.tasks.register("nativeCompileInContainer", NativeCompileInContainer::class.java) { task ->
+            task.options.set(graalVm.binaries.named("main"))
+            task.builderImage.convention(NATIVE_BUILDER_IMAGE)
+            task.outputDirectory.convention(project.layout.buildDirectory.dir("native/nativeCompileInContainer"))
         }
     }
 
@@ -267,5 +295,13 @@ internal class QalipsisBootstrapPlugin : Plugin<Project> {
          */
         const val USE_KAPT_PROPERTY = "qalipsis.kapt"
 
+        /**
+         * Gradle property to set the maximal memory of the native compiler, such as `16g`.
+         */
+        const val NATIVE_MEMORY_PROPERTY = "qalipsis.native.memory"
+
+        const val DEFAULT_NATIVE_MEMORY = "12g"
+
+        const val NATIVE_BUILDER_IMAGE = "ghcr.io/graalvm/native-image-community:25"
     }
 }

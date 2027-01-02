@@ -81,7 +81,8 @@ gradlePlugin {
     }
 }
 
-val target = JavaVersion.VERSION_11
+// Lowest version supported by the Gradle plugin of GraalVM. The plugin itself requires a later one, and tells it.
+val target = JavaVersion.VERSION_17
 
 java {
     sourceCompatibility = target
@@ -145,6 +146,7 @@ dependencies {
 
     api("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.10")
     api("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.16")
+    api("org.graalvm.buildtools:native-gradle-plugin:1.1.21")
 
     // Use the Kotlin test library.
     testImplementation("org.apache.commons:commons-lang3:3.19.0")
